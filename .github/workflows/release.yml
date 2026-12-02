@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v2.1.0 to build, test, create the GitHub release with the VSIX and,
+# Push a tag like v2.1.0 to build, test, create the GitHub release with both VSIX packages and,
 # when the VS_MARKETPLACE_PAT secret exists, publish it to the Visual Studio Marketplace.
 on:
   push:
@@ -50,12 +50,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $vsix = 'src/CopilotActivityViewer/bin/Release/net10.0-windows8.0/CopilotActivityViewer.vsix'
+          $out = 'src/CopilotActivityViewer/bin/Release/net10.0-windows8.0'
+          $vsix = @("$out/CopilotActivityViewer.vsix", "$out/CopilotActivityViewer.Ssms.vsix")
           gh release view $env:TAG *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG $vsix --clobber
+            gh release upload $env:TAG @vsix --clobber
           } else {
-            gh release create $env:TAG $vsix --title "Copilot Activity Viewer $env:VERSION" --generate-notes
+            gh release create $env:TAG @vsix --title "Copilot Activity Viewer $env:VERSION" --generate-notes
           }
           if ($LASTEXITCODE -ne 0) { throw "gh release failed" }
 

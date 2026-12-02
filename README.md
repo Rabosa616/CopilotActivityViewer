@@ -79,7 +79,13 @@ dotnet build CopilotActivityViewer.slnx -c Release
 dotnet test CopilotActivityViewer.slnx -c Release --no-build
 ```
 
-The package is written to `src\CopilotActivityViewer\bin\Release\net10.0-windows8.0\CopilotActivityViewer.vsix`.
+The packages are written to `src\CopilotActivityViewer\bin\Release\net10.0-windows8.0\`:
+
+- `CopilotActivityViewer.vsix` for Visual Studio 2026 (the one published to the Marketplace).
+- `CopilotActivityViewer.Ssms.vsix` for SSMS 22. The VS Installer, which installs
+  VisualStudio.Extensibility extensions, does not support SSMS, so the build repackages the
+  extension as a classic per-machine extension (`VSSDK+VisualStudio.Extensibility`, installed
+  under `Common7\IDE\Extensions`) that `VSIXInstaller.exe` installs directly.
 
 ## Install
 
@@ -88,14 +94,24 @@ Requires Visual Studio 2026 (18.12 or later; Core Editor component 18.11+) or SS
 In Visual Studio, install it from Extensions > Manage Extensions (search for
 "Copilot Activity Viewer") or from the
 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=OscarVaqueroVies.CopilotActivityViewer).
-To install the `.vsix` manually (for example in SSMS):
+To install the `.vsix` manually in Visual Studio:
 
 1. If version 1.x (VSSDK) is installed, uninstall it first from
    Extensions > Manage Extensions.
-2. Close the IDE and double-click the `.vsix`. For SSMS you can also use
-   `"C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\VSIXInstaller.exe" CopilotActivityViewer.vsix`.
+2. Close the IDE and double-click `CopilotActivityViewer.vsix`.
 
-The `.vsix` of every version can be downloaded from
+In SSMS 22, close SSMS and install `CopilotActivityViewer.Ssms.vsix` (`CopilotActivityViewer.vsix`
+is rejected by SSMS):
+
+```
+"C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\VSIXInstaller.exe" CopilotActivityViewer.Ssms.vsix
+```
+
+If several products are installed, add `/instanceIds:<id>` with the SSMS instance id
+(shown by `vswhere -all -prerelease -products *`). The window is under View > Other Windows >
+Copilot Activity or Tools > Copilot Activity.
+
+The `.vsix` packages of every version can be downloaded from
 [Releases](https://github.com/Rabosa616/CopilotActivityViewer/releases).
 
 ## Publishing

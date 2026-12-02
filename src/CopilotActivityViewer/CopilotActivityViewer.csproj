@@ -8,7 +8,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>CopilotActivityViewer</RootNamespace>
     <AssemblyName>CopilotActivityViewer</AssemblyName>
-    <Version>2.0.6</Version>
+    <Version>2.0.7</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -40,6 +40,9 @@
          prerequisite [18.12,) makes the VS Installer fail with "Graph Construction Error".
          The SDK rejects InstallationTargetVersion below 18.12, so only the prerequisite is lowered. -->
     <CoreEditorPrerequisiteVersion>[18.11,)</CoreEditorPrerequisiteVersion>
+    <!-- The VS Installer (used for VisualStudio.Extensibility extensions) cannot target SSMS, so a second
+         package is produced for SSMS that VSIXInstaller.exe installs as a classic per-machine extension. -->
+    <SsmsInstallationTargetVersion>[22.0,)</SsmsInstallationTargetVersion>
   </PropertyGroup>
 
   <Target Name="LowerCoreEditorPrerequisite" AfterTargets="MergeVsixManifestFile" Condition="Exists('$(IntermediateMergedVsixManifest)')">
@@ -48,5 +51,60 @@
              Query="/vsx:PackageManifest/vsx:Prerequisites/vsx:Prerequisite[@Id='Microsoft.VisualStudio.Component.CoreEditor']/@Version"
              Value="$(CoreEditorPrerequisiteVersion)" />
   </Target>
+
+  <Target Name="CreateSsmsVsix" AfterTargets="CreateVsixContainer" Condition="Exists('$(TargetVsixContainer)')">
+    <PropertyGroup>
+      <SsmsVsixContainer>$(OutDir)$(TargetName).Ssms.vsix</SsmsVsixContainer>
+    </PropertyGroup>
+    <CreateSsmsVsix SourceVsix="$(TargetVsixContainer)" DestinationVsix="$(SsmsVsixContainer)"
+                    SsmsVersion="$(SsmsInstallationTargetVersion)" ExtensionFolder="$(TargetName)" />
+    <Message Importance="high" Text="$(MSBuildProjectName) -&gt; $(SsmsVsixContainer)" />
+  </Target>
+
+  <UsingTask TaskName="CreateSsmsVsix" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <SourceVsix ParameterType="System.String" Required="true" />
+      <DestinationVsix ParameterType="System.String" Required="true" />
+      <SsmsVersion ParameterType="System.String" Required="true" />
+      <ExtensionFolder ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Using Namespace="System.Linq" />
+      <Using Namespace="System.Text" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Using Namespace="System.Xml.Linq" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        File.Copy(SourceVsix, DestinationVsix, true);
+        using (var zip = ZipFile.Open(DestinationVsix, ZipArchiveMode.Update))
+        {
+            Func<string, string> read = name => { using (var r = new StreamReader(zip.GetEntry(name).Open())) return r.ReadToEnd(); };
+            Action<string, string> write = (name, text) =>
+            {
+                zip.GetEntry(name).Delete();
+                using (var w = new StreamWriter(zip.CreateEntry(name).Open(), new UTF8Encoding(false))) w.Write(text);
+            };
+
+            XNamespace ns = "http://schemas.microsoft.com/developer/vsx-schema/2011";
+            var doc = XDocument.Parse(read("extension.vsixmanifest"));
+            var installation = doc.Root.Element(ns + "Installation");
+            installation.SetAttributeValue("ExtensionType", "VSSDK+VisualStudio.Extensibility");
+            foreach (var target in installation.Elements(ns + "InstallationTarget"))
+            {
+                target.SetAttributeValue("Id", "Microsoft.VisualStudio.Ssms");
+                target.SetAttributeValue("Version", SsmsVersion);
+            }
+            write("extension.vsixmanifest", doc.Declaration + Environment.NewLine + doc.ToString());
+
+            var extensionDir = "\"extensionDir\":\"[installdir]\\\\Common7\\\\IDE\\\\Extensions\\\\" + ExtensionFolder + "\"";
+            foreach (var name in new[] { "manifest.json", "catalog.json" })
+            {
+                write(name, Regex.Replace(read(name), "\"extensionDir\":\"[^\"]*\"", _ => extensionDir));
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
 
 </Project>
