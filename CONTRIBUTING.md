@@ -39,7 +39,7 @@ Use the [issue templates][issues]:
 Requirements:
 
 - Windows with the **.NET 10 SDK** or later.
-- **Visual Studio 2026** (18.12 or later) or **SSMS 22** to try the extension.
+- **Visual Studio 2026** (18.12 or later) or **SSMS 22** to try the extension. The manifest lowers the Core Editor prerequisite to `[18.11,)` because those products ship Core Editor 18.11.x.
 
 ```powershell
 git clone https://github.com/<your-username>/CopilotActivityViewer.git

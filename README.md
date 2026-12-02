@@ -83,7 +83,7 @@ The package is written to `src\CopilotActivityViewer\bin\Release\net10.0-windows
 
 ## Install
 
-Requires Visual Studio 2026 18.12 or later, or SSMS 22.
+Requires Visual Studio 2026 (18.12 or later; Core Editor component 18.11+) or SSMS 22.
 
 In Visual Studio, install it from Extensions > Manage Extensions (search for
 "Copilot Activity Viewer") or from the

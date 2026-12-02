@@ -8,7 +8,7 @@
     <Nullable>disable</Nullable>
     <RootNamespace>CopilotActivityViewer</RootNamespace>
     <AssemblyName>CopilotActivityViewer</AssemblyName>
-    <Version>2.0.5</Version>
+    <Version>2.0.6</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -34,5 +34,19 @@
   <ItemGroup>
     <InternalsVisibleTo Include="CopilotActivityViewer.Tests" />
   </ItemGroup>
+
+  <PropertyGroup>
+    <!-- VS 2026 18.12.x and SSMS 22 ship the Core Editor component as 18.11.x, so the SDK-generated
+         prerequisite [18.12,) makes the VS Installer fail with "Graph Construction Error".
+         The SDK rejects InstallationTargetVersion below 18.12, so only the prerequisite is lowered. -->
+    <CoreEditorPrerequisiteVersion>[18.11,)</CoreEditorPrerequisiteVersion>
+  </PropertyGroup>
+
+  <Target Name="LowerCoreEditorPrerequisite" AfterTargets="MergeVsixManifestFile" Condition="Exists('$(IntermediateMergedVsixManifest)')">
+    <XmlPoke XmlInputPath="$(IntermediateMergedVsixManifest)"
+             Namespaces="&lt;Namespace Prefix='vsx' Uri='http://schemas.microsoft.com/developer/vsx-schema/2011' /&gt;"
+             Query="/vsx:PackageManifest/vsx:Prerequisites/vsx:Prerequisite[@Id='Microsoft.VisualStudio.Component.CoreEditor']/@Version"
+             Value="$(CoreEditorPrerequisiteVersion)" />
+  </Target>
 
 </Project>
